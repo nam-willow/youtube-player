@@ -240,15 +240,26 @@
     timer = setInterval(() => {
       if (!current) return;
       const t = player.getCurrentTime();
-      // 영상 길이가 2분보다 짧으면 광고로 간주 → 5초를 세지 않음
-      const duration = player.getDuration();
-      if (duration === 0) return;   // 아직 영상 정보를 불러오는 중
-      if (duration < 120) {
-        setStatus(`<b>광고 재생 중</b> · 광고가 끝나면 ${esc(label)} 5초 재생이 시작됩니다`);
-        setProgress(0);
-        current.sawAd = true;
+      const state = player.getPlayerState();
+      // 광고 중에는 상태가 -1(시작 전)인 채로 광고 시간만 흘러감 → 5초를 세지 않음
+      if (state === YT.PlayerState.UNSTARTED) {
+        if (t > 0) {
+          setStatus(`<b>광고 재생 중</b> · 광고가 끝나면 ${esc(label)} 5초 재생이 시작됩니다`);
+          setProgress(0);
+          current.sawAd = true;
+        }
         return;
       }
+      // 지정한 끝 지점에 도달해 YouTube가 먼저 멈춘 경우
+      // (이전 곡의 '종료' 상태가 남아 있을 수 있으니, 이번 곡이 한 번이라도 재생된 뒤에만 인정)
+      if (state === YT.PlayerState.ENDED && current.played) {
+        setStatus(`재생 완료 · ${esc(label)}`);
+        finish();
+        return;
+      }
+      // 본 영상이 실제로 재생 중일 때만 5초를 셈
+      if (state !== YT.PlayerState.PLAYING) return;
+      current.played = true;
       // 광고가 끝나고 본 영상으로 돌아왔으면 상태 문구를 원래대로
       if (current.sawAd) {
         current.sawAd = false;
