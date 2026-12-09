@@ -4,54 +4,132 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ctrl+S Travel</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
 <style>
-  body { font-family: sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; }
-  h1 { font-size: 28px; margin: 0 0 16px; }
-  #player { width: 100%; aspect-ratio: 16 / 9; background: #000; }
-  .btns button {
-    display: block; width: 100%; text-align: left; padding: 12px 14px;
-    margin: 8px 0; font-size: 16px; cursor: pointer;
-    background: none; border: 1px solid #ccc; border-radius: 6px;
+  :root {
+    --bg: #FBF3E6;
+    --paper: #FFF8EE;
+    --card: #FFFFFF;
+    --ink: #3B2A14;
+    --ink-soft: #8A6A48;
+    --ink-faint: #B08A62;
+    --line: #F0DCC4;
+    --accent: #D85A30;
+    --accent-deep: #993C1D;
+    --accent-tint: #FAECE7;
+    --screen: #2B1D0E;
   }
-  .btns button:hover { background: #f2f2f2; }
-  #status { color: #555; margin-top: 12px; font-size: 14px; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  }
+  .wrap {
+    max-width: 760px; margin: 32px auto; padding: 24px;
+    background: var(--paper); border-radius: 20px;
+  }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  header .ti { font-size: 28px; color: var(--accent); }
+  h1 { font-size: 26px; font-weight: 600; margin: 0; letter-spacing: -0.3px; }
+  .badge {
+    margin-left: auto; font-size: 12px; color: var(--accent-deep);
+    border: 1px dashed var(--accent); padding: 4px 10px; border-radius: 6px; white-space: nowrap;
+  }
+  .screen { border-radius: 14px; overflow: hidden; background: var(--screen); }
+  #player { display: block; width: 100%; aspect-ratio: 16 / 9; }
+  .progress { height: 4px; background: var(--line); border-radius: 2px; margin: 12px 0 6px; overflow: hidden; }
+  .progress > i { display: block; height: 100%; width: 0; background: var(--accent); }
+  #status { font-size: 13px; color: var(--ink-soft); min-height: 1.4em; margin-bottom: 18px; }
+  #status b { color: var(--accent-deep); font-weight: 600; }
+
+  .section { font-size: 12px; letter-spacing: 1px; color: var(--ink-faint); margin: 18px 0 8px; display: flex; align-items: center; gap: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+
+  .ticket {
+    display: flex; width: 100%; padding: 0; text-align: left; cursor: pointer;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+    font: inherit; color: inherit; transition: border-color .15s, transform .15s;
+  }
+  .ticket:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .ticket:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ticket .main { flex: 1; min-width: 0; padding: 12px 14px; }
+  .ticket .no { font-size: 11px; color: var(--ink-faint); letter-spacing: .5px; }
+  .ticket .title { font-size: 15px; font-weight: 600; margin: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ticket .artist { font-size: 12px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ticket .stub {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-width: 64px; padding: 0 10px; border-left: 1px dashed var(--line);
+    font-size: 12px; color: var(--accent-deep); transition: background .15s;
+  }
+  .ticket .stub .ti { font-size: 16px; }
+  .ticket.active { border-color: var(--accent); }
+  .ticket.active .stub { background: var(--accent-tint); }
+
+  footer { margin-top: 20px; font-size: 12px; color: var(--ink-faint); text-align: center; }
+
+  @media (max-width: 600px) {
+    .wrap { margin: 0; border-radius: 0; padding: 18px 14px; }
+    h1 { font-size: 22px; }
+    .grid { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
-  <h1>Ctrl+S Travel</h1>
-  <div id="player"></div>
+<div class="wrap">
+  <header>
+    <i class="ti ti-plane-departure" aria-hidden="true"></i>
+    <h1>Ctrl+S Travel</h1>
+    <span class="badge">BOARDING · <span id="lenBadge">5</span>s</span>
+  </header>
 
-  <div class="btns" id="btns"></div>
+  <div class="screen"><div id="player"></div></div>
+  <div class="progress"><i id="bar"></i></div>
+  <div id="status">티켓을 누르면 해당 곡의 시작 지점부터 5초간 재생됩니다.</div>
 
-  <div id="status">버튼을 누르면 해당 영상의 시작 시점부터 5초간 재생됩니다.</div>
+  <div id="lists"></div>
+
+  <footer>광고가 나오면 광고가 끝난 뒤 5초간 재생됩니다.</footer>
+</div>
 
 <script>
   // ===== 여기만 수정하세요 =====
-  // url   : 그 버튼이 참고할 영상 주소 (영상마다 다르게 넣을 수 있음)
+  // title / artist : 티켓에 보일 곡 이름, 가수
+  // url   : 그 곡이 있는 영상 주소
   // start : 시작 시점. "0:00", "3:30", "1:20:05" 형식 또는 초(숫자)
   const VIDEO1 = "https://youtu.be/oh6UR6OijwI?si=MMgJqSVDd0oLCx5f";
   const VIDEO2 = "https://youtu.be/51eSyq-Vjv4?si=1yPZIjIRIZscJjDo";
-  const CLIPS = [
-    // 1번 영상 재생목록 1~5
-    { label: "ILLIT | 체포하겠어",                          url: VIDEO1, start: "0:00" },
-    { label: "BESTie(베스티) | 연애의 조건 (Love Options)",   url: VIDEO1, start: "3:00" },
-    { label: "UNIS(유니스) | 하늘땅 별땅",                   url: VIDEO1, start: "6:12" },
-    { label: "YENA (최예나) | 캐치 캐치",                    url: VIDEO1, start: "9:49" },
-    { label: "IVE (아이브) | Looks Can Kill",               url: VIDEO1, start: "12:49" },
-    // 2번 영상 재생목록 1~5
-    { label: "NEON - A2O, A2O LITE",                        url: VIDEO2, start: "0:00" },
-    { label: "With - RESCENE (리센느)",                      url: VIDEO2, start: "3:28" },
-    { label: "체포하겠어 - 아일릿(ILLIT)",                    url: VIDEO2, start: "6:39" },
-    { label: "Looks Can Kill - IVE (아이브)",                url: VIDEO2, start: "9:40" },
-    { label: "연애의 조건 (Love Options) - 베스티(BESTie)",    url: VIDEO2, start: "12:56" },
+  const PLAYLISTS = [
+    {
+      name: "PLAYLIST 1",
+      clips: [
+        { title: "체포하겠어",                  artist: "ILLIT",          url: VIDEO1, start: "0:00" },
+        { title: "연애의 조건 (Love Options)",   artist: "BESTie(베스티)",  url: VIDEO1, start: "3:00" },
+        { title: "하늘땅 별땅",                  artist: "UNIS(유니스)",    url: VIDEO1, start: "6:12" },
+        { title: "캐치 캐치",                    artist: "YENA (최예나)",   url: VIDEO1, start: "9:49" },
+        { title: "Looks Can Kill",             artist: "IVE (아이브)",    url: VIDEO1, start: "12:49" },
+      ],
+    },
+    {
+      name: "PLAYLIST 2",
+      clips: [
+        { title: "NEON",                       artist: "A2O, A2O LITE",  url: VIDEO2, start: "0:00" },
+        { title: "With",                       artist: "RESCENE (리센느)", url: VIDEO2, start: "3:28" },
+        { title: "체포하겠어",                  artist: "아일릿(ILLIT)",    url: VIDEO2, start: "6:39" },
+        { title: "Looks Can Kill",             artist: "IVE (아이브)",    url: VIDEO2, start: "9:40" },
+        { title: "연애의 조건 (Love Options)",   artist: "베스티(BESTie)",  url: VIDEO2, start: "12:56" },
+      ],
+    },
   ];
   const CLIP_LENGTH = 5;   // 재생 길이(초)
   // ============================
 
   let player = null;
-  let stopAt = null;
+  let current = null;      // { clip, start, end, el }
   let timer = null;
   let pending = null;      // 플레이어 준비 전에 누른 요청
+
+  const bar = document.getElementById("bar");
+  document.getElementById("lenBadge").textContent = CLIP_LENGTH;
 
   function parseVideoId(url) {
     const m = String(url).match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/);
@@ -65,52 +143,105 @@
     return parts.reduce((acc, v) => acc * 60 + v, 0);
   }
 
-  function setStatus(msg) {
-    document.getElementById("status").textContent = msg;
+  function setStatus(html) {
+    document.getElementById("status").innerHTML = html;
   }
 
-  // 버튼 생성
-  const btnBox = document.getElementById("btns");
-  CLIPS.forEach((clip) => {
-    const b = document.createElement("button");
-    b.textContent = clip.label;
-    b.addEventListener("click", () => playClip(clip));
-    btnBox.appendChild(b);
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  }
+
+  function setProgress(ratio) {
+    bar.style.width = Math.max(0, Math.min(1, ratio)) * 100 + "%";
+  }
+
+  // 티켓 생성
+  const listBox = document.getElementById("lists");
+  let no = 0;
+  PLAYLISTS.forEach((pl) => {
+    const sec = document.createElement("div");
+    sec.className = "section";
+    sec.innerHTML = `<i class="ti ti-map-pin" aria-hidden="true"></i>${esc(pl.name)}`;
+    listBox.appendChild(sec);
+
+    const grid = document.createElement("div");
+    grid.className = "grid";
+    pl.clips.forEach((clip) => {
+      no += 1;
+      const b = document.createElement("button");
+      b.className = "ticket";
+      b.type = "button";
+      b.innerHTML = `
+        <div class="main">
+          <div class="no">TRACK ${String(no).padStart(2, "0")}</div>
+          <div class="title">${esc(clip.title)}</div>
+          <div class="artist">${esc(clip.artist)}</div>
+        </div>
+        <div class="stub"><i class="ti ti-player-play" aria-hidden="true"></i>${esc(clip.start)}</div>`;
+      b.addEventListener("click", () => playClip(clip, b));
+      grid.appendChild(b);
+    });
+    listBox.appendChild(grid);
   });
 
   function onYouTubeIframeAPIReady() {
     player = new YT.Player("player", {
       playerVars: { rel: 0, playsinline: 1 },
-      events: { onReady: () => { if (pending) { const p = pending; pending = null; playClip(p); } } },
+      events: { onReady: () => { if (pending) { const p = pending; pending = null; playClip(p.clip, p.el); } } },
     });
   }
 
-  function playClip(clip) {
-    if (!player) { pending = clip; setStatus("플레이어 준비 중입니다. 잠시 후 다시 누르세요."); return; }
+  function markActive(el) {
+    document.querySelectorAll(".ticket").forEach((t) => {
+      const on = t === el;
+      t.classList.toggle("active", on);
+      t.querySelector(".stub .ti").className = "ti " + (on ? "ti-volume" : "ti-player-play");
+    });
+  }
+
+  function finish() {
+    clearInterval(timer);
+    current = null;
+    setProgress(1);
+    markActive(null);
+  }
+
+  function playClip(clip, el) {
+    const label = `${clip.title} — ${clip.artist}`;
+    if (!player || !player.loadVideoById) {
+      pending = { clip, el };
+      setStatus("플레이어 준비 중입니다. 준비되면 바로 재생됩니다.");
+      return;
+    }
 
     const videoId = parseVideoId(clip.url);
     const start = parseSeconds(clip.start);
     if (!videoId || isNaN(start)) {
-      setStatus(`${clip.label}: 영상 주소 또는 시작 시점이 올바르지 않습니다.`);
+      setStatus(`${esc(label)}: 영상 주소 또는 시작 시점이 올바르지 않습니다.`);
       return;
     }
 
     const end = start + CLIP_LENGTH;
-    stopAt = end;
+    current = { clip, start, end, el };
     player.loadVideoById({ videoId, startSeconds: start, endSeconds: end });
-    setStatus(`${clip.label}: ${clip.start} 부터 5초간 재생 중 (광고가 나오면 광고 후 5초간 재생)`);
+    markActive(el);
+    setProgress(0);
+    setStatus(`<b>재생 중</b> · ${esc(label)} (${esc(clip.start)}부터 ${CLIP_LENGTH}초)`);
 
     clearInterval(timer);
     timer = setInterval(() => {
-      if (stopAt === null) return;
+      if (!current) return;
       const t = player.getCurrentTime();
-      // 구간 안에 있을 때만 정지 (광고 시간과의 혼동 방지)
-      if (t >= stopAt && t < stopAt + 3) {
-        player.pauseVideo();
-        stopAt = null;
-        clearInterval(timer);
+      // 구간 안에 있을 때만 진행/정지 판단 (광고 시간과의 혼동 방지)
+      if (t >= current.start - 1 && t < current.end + 3) {
+        setProgress((t - current.start) / CLIP_LENGTH);
+        if (t >= current.end) {
+          player.pauseVideo();
+          setStatus(`재생 완료 · ${esc(label)}`);
+          finish();
+        }
       }
-    }, 200);
+    }, 100);
   }
 </script>
 <script src="https://www.youtube.com/iframe_api"></script>
