@@ -240,6 +240,20 @@
     timer = setInterval(() => {
       if (!current) return;
       const t = player.getCurrentTime();
+      // 영상 길이가 2분보다 짧으면 광고로 간주 → 5초를 세지 않음
+      const duration = player.getDuration();
+      if (duration === 0) return;   // 아직 영상 정보를 불러오는 중
+      if (duration < 120) {
+        setStatus(`<b>광고 재생 중</b> · 광고가 끝나면 ${esc(label)} 5초 재생이 시작됩니다`);
+        setProgress(0);
+        current.sawAd = true;
+        return;
+      }
+      // 광고가 끝나고 본 영상으로 돌아왔으면 상태 문구를 원래대로
+      if (current.sawAd) {
+        current.sawAd = false;
+        setStatus(`<b>재생 중</b> · ${esc(label)} (${esc(clip.start)}부터 ${CLIP_LENGTH}초)`);
+      }
       // 구간 안에 있을 때만 진행/정지 판단 (광고 시간과의 혼동 방지)
       if (t >= current.start - 1 && t < current.end + 3) {
         setProgress((t - current.start) / CLIP_LENGTH);
